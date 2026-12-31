@@ -1,7 +1,11 @@
-# Astronomer Astro Runtime Dependencies
-apache-airflow-providers-postgres>=5.10.0
-apache-airflow-providers-common-sql>=1.10.0
-pydantic>=2.5.0
+# Astronomer Astro Runtime Dependencies (Airflow 3.0+)
+apache-airflow-providers-postgres>=6.0.0
+apache-airflow-providers-common-sql>=1.20.0
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.9
+pandas>=2.2.0
+yfinance>=0.2.40
+pydantic>=2.6.0
 requests>=2.31.0
-pytest>=7.4.0
-pytest-airflow>=0.1.0
+pytest>=8.0.0
+pytest-cov>=5.0.0

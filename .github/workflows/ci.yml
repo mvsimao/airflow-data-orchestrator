@@ -1,0 +1,42 @@
+name: "Airflow DAG Integrity & Quality Gates CI"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  dag-integrity-and-unit-tests:
+    name: "Airflow DAG Integrity & Quality Check Tests"
+    runs-on: ubuntu-latest
+
+    env:
+      AIRFLOW_HOME: ${{ github.workspace }}/.airflow_ci
+      AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:///${{ github.workspace }}/.airflow_ci/airflow.db
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Apache Airflow & Test Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "apache-airflow==2.10.5" --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.11.txt"
+          pip install pytest pytest-cov
+
+      - name: Initialize Ephemeral Airflow Metadata DB
+        run: |
+          mkdir -p "$AIRFLOW_HOME"
+          airflow db migrate
+
+      - name: Run DAG Integrity & Data Quality Unit Tests
+        run: |
+          PYTHONPATH=dags pytest -v --cov=dags --cov-report=term-missing tests/

@@ -1,5 +1,6 @@
 # Airflow Data Pipeline Orchestrator
 
+[![CI](https://github.com/mvsimao/airflow-data-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/mvsimao/airflow-data-orchestrator/actions/workflows/ci.yml)
 [![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-2.8%2B%20%7C%203.0-017CEE.svg?logo=Apache-Airflow&logoColor=white)](https://airflow.apache.org/)
 [![Astronomer Astro](https://img.shields.io/badge/Astro%20CLI-Runtime-FF5A5F.svg)](https://www.astronomer.io/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
@@ -57,8 +58,7 @@ flowchart TD
 | DAG ID | Schedule | Owner | Tags | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
 | **`commodities_elt_pipeline`** | `0 6 * * 1-5` (Daily, Weekdays) | Data Engineering | `production`, `elt`, `commodities`, `dbt` | End-to-end market data extraction, schema validation, staging table load, dbt model materialization, and dbt quality tests. |
-| **`data_warehouse_audit`** | `0 10 * * 1-5` (Daily, Weekdays) | Data Governance | `production`, `governance`, `audit`, `sla` | Automated data freshness audit against 24-hour SLAs, statistical anomaly detection (3-sigma), and compliance logging. |
-| **`example_astronauts`** | `@daily` | Astro | `example` | Reference implementation demonstrating dynamic task mapping and dataset/asset-aware scheduling. |
+| **`data_warehouse_audit`** | `0 10 * * 1-5` (Daily, Weekdays) | Data Governance | `production`, `governance`, `audit`, `sla` | Automated data freshness audit against 24-hour SLAs, statistical anomaly detection (3-sigma Z-score), and compliance alerting. |
 
 ---
 
@@ -69,13 +69,15 @@ airflow-data-orchestrator/
 ├── .astro/                         # Astro CLI runtime configuration
 │   └── test_dag_integrity_default.py  # Automated DAG structure tests
 ├── dags/                           # Airflow DAG definitions
+│   ├── utils/
+│   │   └── quality_checks.py          # Reusable payload, SLA freshness & 3-sigma Z-score checks
 │   ├── commodities_elt_pipeline.py    # Production ELT & dbt orchestration
 │   ├── data_quality_audit_pipeline.py # Data freshness & anomaly audit pipeline
-│   ├── exampledag.py                  # Dynamic task mapping reference DAG
 │   └── .airflowignore                 # Airflow parse exclusion rules
 ├── tests/                          # CI/CD Unit & Integration tests
+│   ├── test_quality_checks.py         # Unit tests for quality gates, SLA & Z-score detection
 │   └── dags/
-│       └── test_dag_example.py        # Automated test suite (tags, retries, imports)
+│       └── test_dag_example.py        # Automated DagBag integrity suite (tags, retries, imports)
 ├── airflow_settings.yaml           # Local connections, variables, and pools
 ├── Dockerfile                      # Astronomer Runtime container image definition
 ├── pyproject.toml                  # Python package specifications & metadata

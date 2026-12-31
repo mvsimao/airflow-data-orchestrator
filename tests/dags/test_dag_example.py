@@ -1,83 +1,45 @@
-"""Example DAGs test. This test ensures that all Dags have tags, retries set to two, and no import errors. This is an example pytest and may not be fit the context of your DAGs. Feel free to add and remove tests."""
+"""Automated DAG integrity and governance tests."""
+
+from __future__ import annotations
 
 import os
-import logging
-from contextlib import contextmanager
+import sys
+import time
+from pathlib import Path
+
 import pytest
 from airflow.models import DagBag
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DAGS_DIR = REPO_ROOT / "dags"
 
-@contextmanager
-def suppress_logging(namespace):
-    logger = logging.getLogger(namespace)
-    old_value = logger.disabled
-    logger.disabled = True
-    try:
-        yield
-    finally:
-        logger.disabled = old_value
+if str(DAGS_DIR) not in sys.path:
+    sys.path.insert(0, str(DAGS_DIR))
 
 
-def get_import_errors():
-    """
-    Generate a tuple for import errors in the dag bag
-    """
-    with suppress_logging("airflow"):
-        dag_bag = DagBag(include_examples=False)
-
-        def strip_path_prefix(path):
-            return os.path.relpath(path, os.environ.get("AIRFLOW_HOME"))
-
-        # prepend "(None,None)" to ensure that a test object is always created even if it's a no op.
-        return [(None, None)] + [
-            (strip_path_prefix(k), v.strip()) for k, v in dag_bag.import_errors.items()
-        ]
+@pytest.fixture(scope="module")
+def dag_bag() -> DagBag:
+    start = time.perf_counter()
+    bag = DagBag(dag_folder=str(DAGS_DIR), include_examples=False)
+    bag.parse_duration_seconds = time.perf_counter() - start
+    return bag
 
 
-def get_dags():
-    """
-    Generate a tuple of dag_id, <DAG objects> in the DagBag
-    """
-    with suppress_logging("airflow"):
-        dag_bag = DagBag(include_examples=False)
-
-    def strip_path_prefix(path):
-        return os.path.relpath(path, os.environ.get("AIRFLOW_HOME"))
-
-    return [(k, v, strip_path_prefix(v.fileloc)) for k, v in dag_bag.dags.items()]
+def test_no_dag_import_errors(dag_bag: DagBag) -> None:
+    assert not dag_bag.import_errors, f"DAG import errors: {dag_bag.import_errors}"
 
 
-@pytest.mark.parametrize(
-    "rel_path,rv", get_import_errors(), ids=[x[0] for x in get_import_errors()]
-)
-def test_file_imports(rel_path, rv):
-    """Test for import errors on a file"""
-    if rel_path and rv:
-        raise Exception(f"{rel_path} failed to import with message \n {rv}")
+def test_expected_production_dags_loaded(dag_bag: DagBag) -> None:
+    assert {"commodities_elt_pipeline", "data_warehouse_audit"}.issubset(set(dag_bag.dags.keys()))
 
 
-APPROVED_TAGS = {}
+def test_dag_parse_performance(dag_bag: DagBag) -> None:
+    assert dag_bag.parse_duration_seconds < 5.0
 
 
-@pytest.mark.parametrize(
-    "dag_id,dag,fileloc", get_dags(), ids=[x[2] for x in get_dags()]
-)
-def test_dag_tags(dag_id, dag, fileloc):
-    """
-    test if a DAG is tagged and if those TAGs are in the approved list
-    """
-    assert dag.tags, f"{dag_id} in {fileloc} has no tags"
-    if APPROVED_TAGS:
-        assert not set(dag.tags) - APPROVED_TAGS
-
-
-@pytest.mark.parametrize(
-    "dag_id,dag, fileloc", get_dags(), ids=[x[2] for x in get_dags()]
-)
-def test_dag_retries(dag_id, dag, fileloc):
-    """
-    test if a DAG has retries set
-    """
-    assert (
-        dag.default_args.get("retries", None) >= 2
-    ), f"{dag_id} in {fileloc} must have task retries >= 2."
+def test_all_dags_enforce_tags_retries_and_no_catchup(dag_bag: DagBag) -> None:
+    for dag_id, dag in dag_bag.dags.items():
+        assert dag.tags, f"{dag_id} must define tags"
+        assert (dag.default_args.get("retries") or 0) >= 2, f"{dag_id} must configure retries >= 2"
+        assert dag.catchup is False, f"{dag_id} must disable catchup"
+        assert len(dag.tasks) >= 3, f"{dag_id} should contain multi-stage tasks"

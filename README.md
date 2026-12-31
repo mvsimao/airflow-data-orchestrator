@@ -8,7 +8,7 @@
 
 An enterprise-grade workflow orchestration platform built with **Apache Airflow** and **Astronomer (Astro CLI)**. This repository serves as the central orchestration and scheduling hub for the **Modern Data Stack (MDS)**, automating end-to-end ELT pipelines, enforcing in-flight data quality validation, triggering downstream **dbt** transformations, and performing automated Data Warehouse SLA compliance audits.
 
-> **Companion Project:** This orchestrator actively manages and schedules the [Commodities Data Warehouse & Analytics Platform](https://github.com/mksouzza/commodities-data-warehouse), coordinating raw market ingestion, dbt staging, datamart builds, and data quality tests.
+> **Companion Project:** This orchestrator actively manages and schedules the [Commodities Data Warehouse & Analytics Platform](https://github.com/mvsimao/commodities-data-warehouse), coordinating raw market ingestion, dbt staging, datamart builds, and data quality tests.
 
 ---
 
@@ -101,7 +101,7 @@ curl -sSL install.astronomer.io | sudo bash -s
 
 ### 2. Clone & Setup
 ```bash
-git clone https://github.com/mksouzza/airflow-data-orchestrator.git
+git clone https://github.com/mvsimao/airflow-data-orchestrator.git
 cd airflow-data-orchestrator
 ```
 
@@ -146,6 +146,6 @@ The orchestration workflows interact directly with PostgreSQL and dbt:
 
 This project is part of a comprehensive three-pillar Data Engineering portfolio:
 
-1. **[Airflow Data Pipeline Orchestrator](https://github.com/mksouzza/airflow-data-orchestrator)** (Current Project): Central workflow orchestration, TaskFlow API, failure alerts, SLA monitoring, and Astro CLI.
-2. **[Real-Time Omnichannel Messaging Lakehouse](https://github.com/mksouzza/realtime-messaging-lakehouse)**: Real-time streaming, Medallion Lakehouse, PySpark, Delta Lake, and GCP Terraform.
-3. **[Commodities Data Warehouse & Analytics Platform](https://github.com/mksouzza/commodities-data-warehouse)**: Batch ELT, dimensional modeling, dbt-core, PostgreSQL, and Streamlit.
+1. **[Airflow Data Pipeline Orchestrator](https://github.com/mvsimao/airflow-data-orchestrator)** (Current Project): Central workflow orchestration, TaskFlow API, failure alerts, SLA monitoring, and Astro CLI.
+2. **[Real-Time Omnichannel Messaging Lakehouse](https://github.com/mvsimao/realtime-messaging-lakehouse)**: Real-time streaming, Medallion Lakehouse, PySpark, Delta Lake, and GCP Terraform.
+3. **[Commodities Data Warehouse & Analytics Platform](https://github.com/mvsimao/commodities-data-warehouse)**: Batch ELT, dimensional modeling, dbt-core, PostgreSQL, and Streamlit.
